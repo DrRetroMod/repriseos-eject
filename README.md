@@ -1,0 +1,68 @@
+# RepriseOS Eject — unofficial
+
+A Finder right-click item for iPods running [RepriseOS](https://github.com/RepriseOS): **Eject & Restart iPod (RepriseOS)**. It ejects the iPod and has RepriseOS restart once it leaves disk mode, so extensions you just copied over load straight away. No need to hold Menu+Select afterwards.
+
+Not affiliated with the RepriseOS project.
+
+## Why
+
+RepriseOS looks for extensions in `/Reprise/Extensions` only once, when the iPod starts up. Copy a new or updated `.rvx` and eject, and the running system won't notice it until the next restart.
+
+RepriseOS already has a hook for this. When the iPod leaves disk mode, it checks for `iPod_Control/Device/RepriseReboot1.req`. If that file holds the 4 bytes `RBR1`, RepriseOS deletes it and restarts. This tool writes that file and ejects, all in one click.
+
+Only use it after copying extensions over. For a normal eject (after a music sync, say), use Finder's own Eject.
+
+## What you need
+
+- A Mac running macOS 13 or later (Apple silicon or Intel).
+- An iPod running RepriseOS, mounted as a disk.
+
+## Install
+
+**From source (recommended).** You need the Xcode Command Line Tools (`xcode-select --install`), but not Xcode itself.
+
+```bash
+git clone https://github.com/DrRetroMod/repriseos-eject.git
+cd repriseos-eject
+./build.sh install
+killall Finder
+```
+
+This builds `RepriseOS Eject.app`, installs it in `~/Applications` and switches on its Finder extension.
+
+**From the release.** Download `RepriseOS-Eject-<version>.zip` from [Releases](https://github.com/DrRetroMod/repriseos-eject/releases), unzip it and move `RepriseOS Eject.app` to `~/Applications`. The app is ad-hoc signed, not notarized, so first clear the download flag, then register and enable it:
+
+```bash
+xattr -dr com.apple.quarantine ~/Applications/"RepriseOS Eject.app"
+pluginkit -a ~/Applications/"RepriseOS Eject.app"/Contents/PlugIns/RepriseEjectFinder.appex
+pluginkit -e use -i local.repriseos.eject.finder
+killall Finder
+```
+
+## Use
+
+1. Copy your extensions to `/Reprise/Extensions/` on the iPod.
+2. Right-click the iPod's icon on the Desktop or in a Finder window.
+3. Choose **Eject & Restart iPod (RepriseOS)**.
+
+The iPod ejects and you get a notification. Once it leaves disk mode it restarts and loads the new extensions. Settings changed on the iPod are kept, because RepriseOS saves them around disk mode.
+
+The item only shows when you right-click the iPod's disk itself. It doesn't show on other disks, folders or files, including files on the iPod. If the eject fails (a file still open, say), you get a warning and the restart file is removed again, so a later normal eject won't restart the iPod.
+
+## How it works
+
+- `Sources/FinderSync.swift`: a Finder Sync extension. It adds the menu item for volumes that contain `iPod_Control/Device`.
+- `Sources/HelperApp.swift`: Finder extensions are sandboxed and can't eject disks, so the extension opens `reprise-eject://eject?path=<volume>`. This small helper app (no window, no Dock icon) handles that link, runs the script and quits.
+- `eject-reload.sh`: writes the request file, ejects, and reports the result. It also works on its own: `./eject-reload.sh /Volumes/iPod`.
+
+## Uninstall
+
+```bash
+pluginkit -r ~/Applications/"RepriseOS Eject.app"/Contents/PlugIns/RepriseEjectFinder.appex
+rm -rf ~/Applications/"RepriseOS Eject.app"
+killall Finder
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
