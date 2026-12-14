@@ -1,6 +1,10 @@
+<img src="Assets/RepriseOS-Eject.png" alt="RepriseOS Eject logo" width="128">
+
 # RepriseOS Eject — unofficial
 
 A Finder right-click item for iPods running [RepriseOS](https://github.com/RepriseOS): **Eject & Restart iPod (RepriseOS)**. It ejects the iPod and has RepriseOS restart once it leaves disk mode, so extensions you just copied over load straight away. No need to hold Menu+Select afterwards.
+
+<img src="Assets/Finder-menu.png" alt="Finder menu with Eject &amp; Restart iPod (RepriseOS) highlighted" width="283">
 
 Not affiliated with the RepriseOS project.
 
@@ -40,6 +44,8 @@ killall Finder
 ```
 
 ## Use
+
+<img src="Assets/Finder-iPod.png" alt="The iPod selected in Finder with Eject &amp; Restart iPod (RepriseOS) highlighted" width="960">
 
 1. Copy your extensions to `/Reprise/Extensions/` on the iPod.
 2. Right-click the iPod's icon on the Desktop or in a Finder window.
