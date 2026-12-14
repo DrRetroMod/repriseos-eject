@@ -1,16 +1,18 @@
 # <img src="Assets/RepriseOS-Eject-black.png" alt="" width="56" align="absmiddle"> RepriseOS Eject — unofficial
 
-A Finder right-click item for iPods running [RepriseOS](https://github.com/RepriseOS): **Eject & Restart iPod (RepriseOS)**. It ejects the iPod and has RepriseOS restart once it leaves disk mode, so extensions you just copied over load straight away. No need to hold Menu+Select afterwards.
+A Finder shortcut for developers who build [RepriseOS](https://github.com/RepriseOS) extensions on macOS and test them on an iPod. It’s also handy for anyone installing extensions manually.
 
 <img src="Assets/Finder-menu.png" alt="Finder menu with Eject &amp; Restart iPod (RepriseOS) highlighted" width="283">
 
 Not affiliated with the RepriseOS project.
 
-## Why
+## Why use it?
 
-RepriseOS looks for extensions in `/Reprise/Extensions` only once, when the iPod starts up. Copy a new or updated `.rvx` and eject, and the running system won't notice it until the next restart.
+RepriseOS loads extensions from `/Reprise/Extensions` only when the iPod starts up. When I’m testing a new build, I’d normally eject the iPod in Finder, then press and hold **Menu + Select** to restart it. That gets tedious when I’m testing several builds in a row.
 
-RepriseOS already has a hook for this. When the iPod leaves disk mode, it checks for `iPod_Control/Device/RepriseReboot1.req`. If that file holds the 4 bytes `RBR1`, RepriseOS deletes it and restarts. This tool writes that file and ejects, all in one click.
+With this shortcut, I can right-click the iPod in Finder and choose **Eject & Restart iPod (RepriseOS)** to do both in one step.
+
+**RepriseOS Installer already includes Eject & Restart.** If you install extensions through the Installer, you can use that option without installing this shortcut.
 
 Only use it after copying extensions over. For a normal eject (after a music sync, say), use Finder's own Eject.
 
@@ -54,6 +56,8 @@ The iPod ejects and you get a notification. Once it leaves disk mode it restarts
 The item only shows when you right-click the iPod's disk itself. It doesn't show on other disks, folders or files, including files on the iPod. If the eject fails (a file still open, say), you get a warning and the restart file is removed again, so a later normal eject won't restart the iPod.
 
 ## How it works
+
+RepriseOS already has a hook for this. When the iPod leaves disk mode, it checks for `iPod_Control/Device/RepriseReboot1.req`. If that file holds the 4 bytes `RBR1`, RepriseOS deletes it and restarts. This tool writes that file and ejects, all in one click.
 
 - `Sources/FinderSync.swift`: a Finder Sync extension. It adds the menu item for volumes that contain `iPod_Control/Device`.
 - `Sources/HelperApp.swift`: Finder extensions are sandboxed and can't eject disks, so the extension opens `reprise-eject://eject?path=<volume>`. This small helper app (no window, no Dock icon) handles that link, runs the script and quits.
