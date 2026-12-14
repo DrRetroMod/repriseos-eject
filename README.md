@@ -23,6 +23,8 @@ Only use it after copying extensions over. For a normal eject (after a music syn
 
 ## Install
 
+**Updating an existing installation?** Replace the app in the same Applications folder to avoid registering two copies. Finish any Finder file transfers before relaunching Finder.
+
 **From source (recommended).** You need the Xcode Command Line Tools (`xcode-select --install`), but not Xcode itself.
 
 ```bash
@@ -48,12 +50,14 @@ killall Finder
 <img src="Assets/Finder-iPod-menu.png" alt="The iPod selected in Finder with Eject &amp; Restart iPod (RepriseOS) highlighted" width="960">
 
 1. Copy your extensions to `/Reprise/Extensions/` on the iPod.
-2. Right-click the iPod's icon on the Desktop or in a Finder window.
+2. Right-click the mounted iPod disk on the Desktop, in Finder’s Computer view (⇧⌘C), or under Locations in the Finder sidebar. If you see two iPod entries, choose the disk with the drive symbol.
 3. Choose **Eject & Restart iPod (RepriseOS)**.
 
 The iPod ejects and you get a notification. Once it leaves disk mode it restarts and loads the new extensions. Settings changed on the iPod are kept, because RepriseOS saves them around disk mode.
 
-The item only shows when you right-click the iPod's disk itself. It doesn't show on other disks, folders or files, including files on the iPod. If the eject fails (a file still open, say), you get a warning and the restart file is removed again, so a later normal eject won't restart the iPod.
+The command only appears on the iPod disk itself. In the sidebar, it acts on the disk you right-clicked even if you selected something else in the main window. Finder uses the standard macOS drive symbol for the mounted disk. The black and silver logo stays on the app and this README.
+
+If the eject fails (a file still open, say), you get a warning and the restart file is removed again, so a later normal eject won't restart the iPod.
 
 ## How it works
 

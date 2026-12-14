@@ -25,15 +25,7 @@ for size in 16 32 128 256 512; do
     retina=$((size * 2))
     sips -z "$retina" "$retina" "$HERE/Assets/RepriseOS-Eject-black.png" --out "$base@2x.png" >/dev/null
 done
-swift "$HERE/Sources/SidebarIcon.swift" "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
-# Ensure the sidebar templates survived packaging before signing the app.
-iconutil -c iconset "$APP/Contents/Resources/AppIcon.icns" -o "$OUT/Verify.iconset"
-for size in 16 18 32; do
-    for suffix in "" "@2x"; do
-        test -s "$OUT/Verify.iconset/template_${size}x${size}${suffix}.png"
-    done
-done
 
 cat >"$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,7 +34,13 @@ cat >"$APP/Contents/Info.plist" <<EOF
   <key>CFBundleIdentifier</key><string>$APP_ID</string>
   <key>CFBundleName</key><string>RepriseOS Eject</string>
   <key>CFBundleExecutable</key><string>RepriseEject</string>
+  <!-- Keep the launcher artwork separate from Finder's sidebar symbol. -->
   <key>CFBundleIconFile</key><string>AppIcon.icns</string>
+  <key>CFBundleIcons</key><dict>
+    <key>CFBundlePrimaryIcon</key><dict>
+      <key>CFBundleSymbolName</key><string>externaldrive</string>
+    </dict>
+  </dict>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
@@ -111,7 +109,7 @@ echo "built: $APP ($(lipo -archs "$APP/Contents/MacOS/RepriseEject"))"
 
 if [ "${1:-}" = zip ]; then
     ZIP="$OUT/RepriseOS-Eject-$VERSION.zip"
-    ditto -c -k --keepParent "$APP" "$ZIP"
+    ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
     echo "zipped: $ZIP"
 fi
 

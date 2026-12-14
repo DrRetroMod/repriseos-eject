@@ -4,6 +4,7 @@
 // the volume path to the helper app through the reprise-eject:// URL scheme.
 import Cocoa
 import FinderSync
+import os
 
 @objc(FinderSync)
 final class FinderSync: FIFinderSync {
@@ -23,10 +24,13 @@ final class FinderSync: FIFinderSync {
     private func refresh() {
         let volumes = FileManager.default.mountedVolumeURLs(
             includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
-        // Finder requires the iPod root for its item menu. The containing
-        // app supplies dedicated externaldrive templates for the sidebar.
+        // The Computer view needs the iPod root. Include the parent
+        // folders for Desktop actions without claiming unrelated drives.
         let ipods = volumes.filter { $0.path != "/" && Self.isIPod($0) }
-        FIFinderSyncController.default().directoryURLs = Set(ipods)
+        var watched = Set(ipods)
+        watched.insert(URL(fileURLWithPath: "/Users", isDirectory: true))
+        watched.insert(URL(fileURLWithPath: "/Volumes", isDirectory: true))
+        FIFinderSyncController.default().directoryURLs = watched
     }
 
     private static func isIPod(_ root: URL) -> Bool {
@@ -43,21 +47,43 @@ final class FinderSync: FIFinderSync {
         return vol
     }
 
+    // Sidebar clicks do not necessarily change the selection in the file list.
+    private func targets(for kind: FIMenuKind) -> [URL] {
+        let controller = FIFinderSyncController.default()
+        switch kind {
+        case .contextualMenuForSidebar:
+            guard let url = controller.targetedURL(), let root = Self.iPodRoot(url) else { return [] }
+            return [root]
+        case .contextualMenuForItems:
+            return (controller.selectedItemURLs() ?? []).compactMap(Self.iPodRoot)
+        default:
+            return []
+        }
+    }
+
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
         let menu = NSMenu(title: "")
-        guard menuKind == .contextualMenuForItems else { return menu }
-        let selected = FIFinderSyncController.default().selectedItemURLs() ?? []
-        guard selected.contains(where: { Self.iPodRoot($0) != nil }) else { return menu }
-        let item = NSMenuItem(title: title, action: #selector(ejectAndRestart(_:)), keyEquivalent: "")
+        guard !targets(for: menuKind).isEmpty else { return menu }
+        let action = menuKind == .contextualMenuForSidebar
+            ? #selector(ejectSidebarDisk(_:)) : #selector(ejectAndRestart(_:))
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.image = NSImage(systemSymbolName: "eject", accessibilityDescription: nil)
         menu.addItem(item)
+        Logger(subsystem: "local.repriseos.eject", category: "finder").info("Added iPod restart command (menu \(menuKind.rawValue))")
         return menu
     }
 
     @IBAction func ejectAndRestart(_ sender: AnyObject?) {
-        let selected = FIFinderSyncController.default().selectedItemURLs() ?? []
+        restart(targets(for: .contextualMenuForItems))
+    }
+
+    @IBAction func ejectSidebarDisk(_ sender: AnyObject?) {
+        restart(targets(for: .contextualMenuForSidebar))
+    }
+
+    private func restart(_ roots: [URL]) {
         var seen = Set<String>()
-        for root in selected.compactMap(Self.iPodRoot) where seen.insert(root.path).inserted {
+        for root in roots where seen.insert(root.path).inserted {
             var c = URLComponents()
             c.scheme = "reprise-eject"
             c.host = "eject"
