@@ -4,9 +4,6 @@
 // the volume path to the helper app through the reprise-eject:// URL scheme.
 import Cocoa
 import FinderSync
-import os
-
-private let log = Logger(subsystem: "local.repriseos.eject", category: "finder")
 
 @objc(FinderSync)
 final class FinderSync: FIFinderSync {
@@ -23,6 +20,15 @@ final class FinderSync: FIFinderSync {
         }
     }
 
+    private func refresh() {
+        let volumes = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        // Finder requires the iPod root for its item menu. The containing
+        // app supplies dedicated externaldrive templates for the sidebar.
+        let ipods = volumes.filter { $0.path != "/" && Self.isIPod($0) }
+        FIFinderSyncController.default().directoryURLs = Set(ipods)
+    }
+
     private static func isIPod(_ root: URL) -> Bool {
         var dir: ObjCBool = false
         let device = root.appendingPathComponent("iPod_Control/Device").path
@@ -37,28 +43,10 @@ final class FinderSync: FIFinderSync {
         return vol
     }
 
-    /// Watch everything ("/" plus each mounted volume, Desktop icons included);
-    /// menu(for:) decides per click and only offers the item on an iPod.
-    private func refresh() {
-        var urls: Set<URL> = [URL(fileURLWithPath: "/", isDirectory: true),
-                              URL(fileURLWithPath: "/Volumes", isDirectory: true)]
-        let vols = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
-        for v in vols { urls.insert(v) }
-        FIFinderSyncController.default().directoryURLs = urls
-        let ipods = vols.filter { $0.path != "/" && Self.isIPod($0) }.map(\.path)
-        log.debug("watching \(urls.map(\.path).sorted(), privacy: .public); iPods \(ipods, privacy: .public)")
-    }
-
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
         let menu = NSMenu(title: "")
-        guard menuKind == .contextualMenuForItems else {
-            log.debug("menu kind \(menuKind.rawValue, privacy: .public) ignored")
-            return menu
-        }
+        guard menuKind == .contextualMenuForItems else { return menu }
         let selected = FIFinderSyncController.default().selectedItemURLs() ?? []
-        let roots = selected.compactMap(Self.iPodRoot).map(\.path)
-        log.debug("menu kind \(menuKind.rawValue, privacy: .public) selected \(selected.map(\.path), privacy: .public) iPod roots \(roots, privacy: .public)")
         guard selected.contains(where: { Self.iPodRoot($0) != nil }) else { return menu }
         let item = NSMenuItem(title: title, action: #selector(ejectAndRestart(_:)), keyEquivalent: "")
         item.image = NSImage(systemSymbolName: "eject", accessibilityDescription: nil)
