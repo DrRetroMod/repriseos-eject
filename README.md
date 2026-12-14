@@ -45,7 +45,7 @@ killall Finder
 
 ## Use
 
-<img src="Assets/Finder-iPod.png" alt="The iPod selected in Finder with Eject &amp; Restart iPod (RepriseOS) highlighted" width="960">
+<img src="Assets/Finder-iPod-menu.png" alt="The iPod selected in Finder with Eject &amp; Restart iPod (RepriseOS) highlighted" width="960">
 
 1. Copy your extensions to `/Reprise/Extensions/` on the iPod.
 2. Right-click the iPod's icon on the Desktop or in a Finder window.
